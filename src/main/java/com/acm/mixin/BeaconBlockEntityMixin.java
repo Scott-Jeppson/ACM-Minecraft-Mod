@@ -5,10 +5,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import net.minecraft.block.entity.BeaconBlockEntity;
-import net.minecraft.entity.effect.StatusEffect;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.registry.entry.RegistryEntry;
+import net.minecraft.core.Holder;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.level.block.entity.BeaconBlockEntity;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;
@@ -26,15 +26,15 @@ public abstract class BeaconBlockEntityMixin {
     @Shadow
     @Final
     @Mutable
-    private static List<List<RegistryEntry<StatusEffect>>> EFFECTS_BY_LEVEL;
+    private static List<List<Holder<MobEffect>>> BEACON_EFFECTS;
 
     @Shadow
     @Final
     @Mutable
-    private static Set<RegistryEntry<StatusEffect>> EFFECTS;
+    private static Set<Holder<MobEffect>> VALID_EFFECTS;
 
     @ModifyConstant(
-        method = "updateLevel",
+        method = "updateBase",
         constant = @Constant(intValue = 4)
     )
     private static int acm$allowAdditionalBeaconLayers(int vanillaMaximumLevel) {
@@ -44,27 +44,27 @@ public abstract class BeaconBlockEntityMixin {
 
     @Inject(method = "<clinit>", at = @At("TAIL"))
     private static void acm$addSaturationBeaconEffect(CallbackInfo callbackInfo) {
-        List<List<RegistryEntry<StatusEffect>>> effectsByLevel = new ArrayList<>(EFFECTS_BY_LEVEL);
-        List<RegistryEntry<StatusEffect>> tierThreeEffects = new ArrayList<>(effectsByLevel.get(2));
-        tierThreeEffects.add(StatusEffects.SATURATION);
+        List<List<Holder<MobEffect>>> effectsByLevel = new ArrayList<>(BEACON_EFFECTS);
+        List<Holder<MobEffect>> tierThreeEffects = new ArrayList<>(effectsByLevel.get(2));
+        tierThreeEffects.add(MobEffects.SATURATION);
         effectsByLevel.set(2, List.copyOf(tierThreeEffects));
-        EFFECTS_BY_LEVEL = List.copyOf(effectsByLevel);
+        BEACON_EFFECTS = List.copyOf(effectsByLevel);
 
-        Set<RegistryEntry<StatusEffect>> effects = new HashSet<>(EFFECTS);
-        effects.add(StatusEffects.SATURATION);
-        EFFECTS = Set.copyOf(effects);
+        Set<Holder<MobEffect>> effects = new HashSet<>(VALID_EFFECTS);
+        effects.add(MobEffects.SATURATION);
+        VALID_EFFECTS = Set.copyOf(effects);
     }
 
     @ModifyArgs(
-        method = "applyPlayerEffects",
+        method = "applyEffects",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/entity/effect/StatusEffectInstance;<init>(Lnet/minecraft/registry/entry/RegistryEntry;IIZZ)V",
+            target = "Lnet/minecraft/world/effect/MobEffectInstance;<init>(Lnet/minecraft/core/Holder;IIZZ)V",
             ordinal = 1
         )
     )
     private static void acm$makeSaturationSecondaryLevelTwo(Args args) {
-        if (args.get(0).equals(StatusEffects.SATURATION)) {
+        if (args.get(0).equals(MobEffects.SATURATION)) {
             args.set(2, 1);
         }
     }
